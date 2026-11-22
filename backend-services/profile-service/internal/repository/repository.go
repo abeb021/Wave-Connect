@@ -34,13 +34,17 @@ func (ps *Repository) CreateProfile(ctx context.Context, profReq *domain.CreateP
 	}
 	row := ps.DB.QueryRow(
 		ctx,
-		`INSERT INTO profiles (id, username)
-	 	 VALUES ($1, $2)
+		`UPDATE profiles
+	 	 SET username = $1
+		 WHERE id = $2
 	 	 RETURNING time_created`,
-		prof.ID, prof.Username,
+		prof.Username, prof.ID,
 	)
 
 	if err := row.Scan(&prof.TimeCreated); err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, domain.ErrProfileNotFound
+		}
 		if strings.Contains(err.Error(), "duplicate") {
 			return nil, domain.ErrUsernameTaken
 		}
