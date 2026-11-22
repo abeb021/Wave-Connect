@@ -4,10 +4,11 @@
 
 # --- AUTH DATABASE ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: auth-db
 spec:
+  serviceName: auth-db-headless
   replicas: 1
   selector:
     matchLabels:
@@ -31,8 +32,13 @@ spec:
           value: "postgres"
         - name: POSTGRES_DB
           value: "auth_db"
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
         ports:
         - containerPort: 5432
+        volumeMounts:
+          - name: data
+            mountPath: /var/lib/postgresql/data
       - name: postgres-exporter
         image: prometheuscommunity/postgres-exporter
         env:
@@ -40,6 +46,15 @@ spec:
           value: "postgresql://postgres:postgres@localhost:5432/auth_db?sslmode=disable"
         ports:
         - containerPort: 9187
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: standard
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi 
 ---
 apiVersion: v1
 kind: Service
@@ -51,14 +66,27 @@ spec:
     app: auth-db
   ports:
   - port: 5432
+---
+# Headless Service
+apiVersion: v1
+kind: Service
+metadata: 
+  name: auth-db-headless
+spec:
+  clusterIP: None
+  selector:
+    app: auth-db
+  ports:
+  - port: 5432
 
 # --- CHAT DATABASE ---
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: chat-db
 spec:
+  serviceName: chat-db-headless
   replicas: 1
   selector:
     matchLabels:
@@ -78,8 +106,23 @@ spec:
           value: "postgres"
         - name: POSTGRES_DB
           value: "chat_db"
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
         ports:
         - containerPort: 5432
+        volumeMounts:
+        - name: data  
+          mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: standard
+        accessModes: ["ReadWriteOnce"]
+        resources:
+            requests:
+              storage: 5Gi
+      
 ---
 apiVersion: v1
 kind: Service
@@ -91,14 +134,28 @@ spec:
     app: chat-db
   ports:
   - port: 5432
+---
+# Headless Service
+apiVersion: v1
+kind: Service
+metadata: 
+  name: chat-db-headless
+spec:
+  clusterIP: None
+  selector:
+    app: chat-db
+  ports:
+  - port: 5432
+---
 
 # --- FEED DATABASE ---
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: feed-db
 spec:
+  serviceName: feed-db-headless
   replicas: 1
   selector:
     matchLabels:
@@ -118,8 +175,22 @@ spec:
           value: "postgres"
         - name: POSTGRES_DB
           value: "feed_db"
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
         ports:
         - containerPort: 5432
+        volumeMounts:
+          - name: data
+            mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: standard
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi 
 ---
 apiVersion: v1
 kind: Service
@@ -131,14 +202,27 @@ spec:
     app: feed-db
   ports:
   - port: 5432
+---
+# Headless Service
+apiVersion: v1
+kind: Service
+metadata: 
+  name: feed-db-headless
+spec:
+  clusterIP: None
+  selector:
+    app: feed-db
+  ports:
+  - port: 5432
 
 # --- PROFILE DATABASE ---
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: profile-db
 spec:
+  serviceName: profile-db-headless
   replicas: 1
   selector:
     matchLabels:
@@ -158,8 +242,22 @@ spec:
           value: "postgres"
         - name: POSTGRES_DB
           value: "profile_db"
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
         ports:
         - containerPort: 5432
+        volumeMounts:
+          - name: data
+            mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: standard
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi 
 ---
 apiVersion: v1
 kind: Service
@@ -167,6 +265,18 @@ metadata:
   name: profile-db
 spec:
   type: ClusterIP
+  selector:
+    app: profile-db
+  ports:
+  - port: 5432
+---
+# Headless Service
+apiVersion: v1
+kind: Service
+metadata: 
+  name: profile-db-headless
+spec:
+  clusterIP: None
   selector:
     app: profile-db
   ports:
