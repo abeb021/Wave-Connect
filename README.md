@@ -4,7 +4,16 @@ Go microservices backend for a small social-style app. It’s composed of an HTT
 
 ## Repo layout
 
-- `backend-services/`: everything (services + docker compose)
+- `app/`: Kubernetes-манифесты приложения (kustomize)
+  - `k8s/`: базы (StatefulSet+PVC), Kafka, сервисы, frontend
+  - `gateway/`: Envoy Gateway — GatewayClass, Gateway, HTTPRoute-стратегии, демо
+- `monitoring/`: мониторинг и алерты (VictoriaMetrics, vmagent, vmalert, Alertmanager)
+  - `values/`: values Helm-чартов
+  - `config/`: правила, конфиг Alertmanager, webhook-sink
+  - `demo/`: генератор трафика, запросы для vmui, локальный приёмник
+  - `install.sh`: установка стека по порядку
+- `artifacts/`: бинарные артефакты (вне git)
+- `backend-services/`: исходники сервисов + docker compose
   - `docker-compose.yml`: runs gateway, services, and 4 Postgres containers
   - `openapi.yaml`: gateway OpenAPI specification
   - `ENDPOINTS.md`: human-readable endpoint reference

@@ -1,8 +1,9 @@
-
-*
-!backend-services/**
-!backend-services/
-
-!.gitignore
-!.gitattributes
-!k8s.yaml
+node_modules/
+dist/
+*.log
+*.mp4
+*.tar.gz
+artifacts/
+.DS_Store
+docs/
+scripts/
