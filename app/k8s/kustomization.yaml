@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - databases.yaml
+  - kafka.yaml
+  - services/auth.yaml
+  - services/chat.yaml
+  - services/feed.yaml
+  - services/profile.yaml
+  - services/gateway.yaml
+  - services/frontend.yaml

@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profile-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: profile-service
+  template:
+    metadata:
+      labels:
+        app: profile-service
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+      - name: profile
+        image: profile-service:v1
+        imagePullPolicy: IfNotPresent
+        args: ["./main", "-slo=profile"]
+        env:
+        - name: DB_HOST
+          value: "profile-db"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_USER
+          value: "postgres"
+        - name: DB_PASSWORD
+          value: "postgres"
+        - name: DB_NAME
+          value: "profile_db"
+        - name: KAFKA_BROKER
+          value: "kafka:9092"
+        - name: APP_VERSION
+          value: "v1"
+        ports:
+        - containerPort: 8084
+        - containerPort: 9090
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8084
+          initialDelaySeconds: 3
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8084
+          initialDelaySeconds: 10
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: profile-service
+spec:
+  type: ClusterIP
+  selector:
+    app: profile-service
+  ports:
+  - port: 8084
+
+# --- API GATEWAY ---
