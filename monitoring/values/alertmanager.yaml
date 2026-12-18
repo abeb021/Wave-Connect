@@ -1,7 +1,7 @@
 # values для чарта prometheus-community/alertmanager.
 #
 #   helm upgrade --install alertmanager prometheus-community/alertmanager \
-#     -n monitoring -f slo/alertmanager-values.yml
+#     -n monitoring -f monitoring/values/alertmanager.yaml
 #
 # Конфиг встроен inline. Чарт игнорирует existingSecret (не монтирует его),
 # поэтому config.config — это готовый alertmanager.yml целиком.

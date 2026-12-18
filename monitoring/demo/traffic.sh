@@ -1,16 +1,16 @@
 #!/usr/bin/env sh
 # Демонстрация изменения SLI/SLO/SLA при деградации Wave Connect.
 #
-# Требует: kubectl, curl. vmalert НЕ требуется — все запросы есть в slo/query.txt.
+# Требует: kubectl, curl. vmalert НЕ требуется — все запросы есть в monitoring/demo/queries.txt.
 #
 # Использование:
-#   ./slo/demo.sh panels     # проверить, что метрики доехали до VM
-#   ./slo/demo.sh traffic    # генерировать «нормальный» трафик
-#   ./slo/demo.sh break-feed # уронить feed-service (scale 0) и слать трафик
-#   ./slo/demo.sh break-db   # feed жив, но БД недоступна (500 изнутри)
-#   ./slo/demo.sh break-auth # уронить auth-service
-#   ./slo/demo.sh heal       # вернуть всё назад
-#   ./slo/demo.sh urls       # запросы для vmui
+#   ./monitoring/demo/traffic.sh panels     # проверить, что метрики доехали до VM
+#   ./monitoring/demo/traffic.sh traffic    # генерировать «нормальный» трафик
+#   ./monitoring/demo/traffic.sh break-feed # уронить feed-service (scale 0) и слать трафик
+#   ./monitoring/demo/traffic.sh break-db   # feed жив, но БД недоступна (500 изнутри)
+#   ./monitoring/demo/traffic.sh break-auth # уронить auth-service
+#   ./monitoring/demo/traffic.sh heal       # вернуть всё назад
+#   ./monitoring/demo/traffic.sh urls       # запросы для vmui
 
 set -eu
 
@@ -151,7 +151,7 @@ urls)
 vmui: http://localhost:8428/vmui
 
 Все запросы ниже работают БЕЗ vmalert — вставляй в поле запроса vmui.
-Полный список с пояснениями: slo/query.txt
+Полный список с пояснениями: monitoring/demo/queries.txt
 
 # SLI RBSLO (доля не-5xx)
 1 - sum by (service) (rate(wave_slo_requests_total{class="bad"}[5m])) / clamp_min(sum by (service) (rate(wave_slo_requests_total[5m])), 1e-9)

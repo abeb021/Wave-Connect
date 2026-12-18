@@ -46,7 +46,7 @@ receivers:
 # ------------------------------------------------------------------
 - name: critical
   # Telegram выключен: chat_id/bot token задаются при реальном деплое.
-  # Уведомления доставляются в webhook (slo/webhook-sink.sh или webhook-sink-k8s.yaml).
+  # Уведомления доставляются в webhook (monitoring/demo/webhook-sink-local.sh или monitoring/config/webhook-sink.yaml).
   # Дублирование в webhook (echo-сервер) — если Telegram недоступен.
   webhook_configs:
   - url: http://webhook-sink.monitoring.svc.cluster.local:9095/alerts

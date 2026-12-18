@@ -1,0 +1,230 @@
+# Правила vmalert в формате Prometheus (groups:).
+# Канонический источник правил (recording + alerting).
+# Чарт vmalert монтирует этот ConfigMap в /config и читает /config/alert-rules.yaml
+# (см. server.configMap в monitoring/values/vmalert.yaml).
+#
+#   kubectl apply -f monitoring/config/vmalert-rules.yaml
+#   kubectl -n monitoring rollout restart deploy/vmalert-victoria-metrics-alert-server
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vmalert-rules
+  namespace: monitoring
+data:
+  alert-rules.yaml: |
+    groups:
+      - name: wave-slo-recording
+        interval: 1m
+        rules:
+          - record: wave:sli_auth_rbslo:ratio30d
+            expr: |
+              1 - (
+                sum(increase(wave_slo_requests_total{service="auth",class="bad"}[30d]))
+                /
+                clamp_min(sum(increase(wave_slo_requests_total{service="auth"}[30d])), 1)
+              )
+
+          - record: wave:sli_feed_rbslo:ratio30d
+            expr: |
+              1 - (
+                sum(increase(wave_slo_requests_total{service="feed",class="bad"}[30d]))
+                /
+                clamp_min(sum(increase(wave_slo_requests_total{service="feed"}[30d])), 1)
+              )
+
+          - record: wave:sli_chat_rbslo:ratio30d
+            expr: |
+              1 - (
+                sum(increase(wave_slo_requests_total{service="chat",class="bad"}[30d]))
+                /
+                clamp_min(sum(increase(wave_slo_requests_total{service="chat"}[30d])), 1)
+              )
+
+          - record: wave:sli_rbslo_ratio:ratio5m
+            expr: |
+              1 - (
+                sum by (service) (rate(wave_slo_requests_total{class="bad"}[5m]))
+                /
+                clamp_min(sum by (service) (rate(wave_slo_requests_total[5m])), 1e-9)
+              )
+
+          - record: wave:sli_rbslo_bad_by_reason:ratio5m
+            expr: sum by (service, reason) (rate(wave_slo_requests_total{class="bad"}[5m]))
+
+          - record: wave:sli_tbslo:ratio5m
+            expr: |
+              sum by (service) (wave_slo_window_good{window="5m"})
+              /
+              clamp_min(sum by (service) (wave_slo_window_total{window="5m"}), 1)
+
+          - record: wave:sli_tbslo:ratio30m
+            expr: |
+              sum by (service) (wave_slo_window_good{window="30m"})
+              /
+              clamp_min(sum by (service) (wave_slo_window_total{window="30m"}), 1)
+
+          - record: wave:sli_tbslo:ratio1h
+            expr: |
+              sum by (service) (wave_slo_window_good{window="1h"})
+              /
+              clamp_min(sum by (service) (wave_slo_window_total{window="1h"}), 1)
+
+          - record: wave:sli_feed_latency_p95:seconds30d
+            expr: |
+              histogram_quantile(0.95,
+                sum by (le) (increase(wave_slo_request_duration_seconds_bucket{service="feed",class="good"}[30d]))
+              )
+
+          - record: wave:sli_feed_latency_fast:ratio30d
+            expr: |
+              sum(increase(wave_slo_request_duration_seconds_bucket{service="feed",class="good",le="0.3"}[30d]))
+              /
+              clamp_min(sum(increase(wave_slo_request_duration_seconds_count{service="feed",class="good"}[30d])), 1)
+
+          - record: wave:slo_auth_remaining
+            expr: 1 - (1 - wave:sli_auth_rbslo:ratio30d) / (1 - 0.99)
+
+          - record: wave:slo_feed_remaining
+            expr: 1 - (1 - wave:sli_feed_rbslo:ratio30d) / (1 - 0.995)
+
+          - record: wave:slo_chat_remaining
+            expr: 1 - (1 - wave:sli_chat_rbslo:ratio30d) / (1 - 0.995)
+
+          - record: wave:slo_feed_latency_remaining
+            expr: 1 - (1 - wave:sli_feed_latency_fast:ratio30d) / (1 - 0.95)
+
+          - record: wave:slo_error_ratio_1h
+            expr: 1 - wave:sla_ratio_1h
+
+          - record: wave:burn_auth:ratio5m
+            expr: |
+              sum by (service) (rate(wave_slo_requests_total{service="auth",class="bad"}[5m]))
+              /
+              clamp_min(sum by (service) (rate(wave_slo_requests_total{service="auth"}[5m])), 1e-9)
+              /
+              0.01
+
+          - record: wave:burn_feed:ratio5m
+            expr: |
+              sum by (service) (rate(wave_slo_requests_total{service="feed",class="bad"}[5m]))
+              /
+              clamp_min(sum by (service) (rate(wave_slo_requests_total{service="feed"}[5m])), 1e-9)
+              /
+              0.005
+
+          - record: wave:burn_chat:ratio5m
+            expr: |
+              sum by (service) (rate(wave_slo_requests_total{service="chat",class="bad"}[5m]))
+              /
+              clamp_min(sum by (service) (rate(wave_slo_requests_total{service="chat"}[5m])), 1e-9)
+              /
+              0.005
+
+          - record: wave:slo_probe_up:min
+            expr: max by (service) (wave_slo_probe_up)
+
+          - record: wave:sla_strict_target
+            expr: min(vector(0.99), vector(0.995), vector(0.995))
+
+          - record: wave:sla_ratio_30d
+            expr: |
+              1 - (
+                sum(increase(wave_slo_requests_total{class="bad"}[30d]))
+                /
+                clamp_min(sum(increase(wave_slo_requests_total[30d])), 1)
+              )
+
+          - record: wave:sla_ratio_1h
+            expr: |
+              1 - (
+                sum(increase(wave_slo_requests_total{class="bad"}[1h]))
+                /
+                clamp_min(sum(increase(wave_slo_requests_total[1h])), 1)
+              )
+
+          - record: wave:sla_met:bool
+            expr: (wave:sla_ratio_30d >= bool wave:sla_strict_target) or vector(0)
+
+      - name: wave-alerts
+        interval: 1m
+        rules:
+          - alert: WaveFastBurnFeed
+            expr: wave:burn_feed:ratio5m > 14.4
+            for: 2m
+            labels:
+              severity: critical
+              team: backend
+            annotations:
+              summary: 'feed жжёт бюджет в {{ $value | printf "%.1f" }}x от нормы'
+              description: 'SLO feed (0.995/30d) нарушится через ~2 дня. Смотри wave:sli_rbslo_bad_by_reason:ratio5m — причина (bad_gateway = сервис мёртв, server_error = ошибка изнутри).'
+              runbook: 'monitoring/demo/traffic.sh heal; kubectl -n default logs deploy/feed-service'
+
+          - alert: WaveFastBurnAuth
+            expr: wave:burn_auth:ratio5m > 14.4
+            for: 2m
+            labels:
+              severity: critical
+              team: backend
+            annotations:
+              summary: 'auth жжёт бюджет в {{ $value | printf "%.1f" }}x от нормы'
+              description: 'SLO auth (0.99/30d). auth — точка входа: пока он лежит, ни один пользователь не войдёт.'
+              runbook: 'monitoring/demo/traffic.sh heal; kubectl -n default logs deploy/auth-service'
+
+          - alert: WaveSlowBurnAuth
+            expr: wave:burn_auth:ratio5m > 6
+            for: 30m
+            labels:
+              severity: warning
+              team: backend
+            annotations:
+              summary: 'auth стабильно деградирует: {{ $value | printf "%.1f" }}x бюджета'
+              description: 'Ошибки не всплеском, а фоном 30 минут. Часто это не 5xx, а рост latency/таймаутов.'
+
+          - alert: WaveServiceUnreachable
+            expr: |
+              sum by (service) (rate(wave_slo_requests_total{reason="bad_gateway"}[5m])) > 0
+            for: 1m
+            labels:
+              severity: critical
+              team: backend
+            annotations:
+              summary: 'gateway не может дойти до {{ $labels.service }}'
+              description: '502 от gateway за последние 5 минут. Проверь реплики: kubectl -n default get pods -l app={{ $labels.service }}. Обычно scale 0 или CrashLoop.'
+
+          - alert: WaveAllReplicasDown
+            expr: |
+              max by (service) (wave_slo_probe_up) == 0
+            for: 2m
+            labels:
+              severity: critical
+              team: backend
+            annotations:
+              summary: 'все реплики {{ $labels.service }} не отвечают на /health'
+              description: 'Пробер отработал и получил отказ. Это отличается от исчезновения метрики (см. WaveServiceUnreachable).'
+
+          - alert: WaveGoroutineLeak
+            expr: |
+              go_goroutines
+                > 200
+              and
+                go_goroutines
+                > 3 * avg_over_time(go_goroutines[1h] offset 1h)
+            for: 15m
+            labels:
+              severity: warning
+              team: backend
+            annotations:
+              summary: '{{ $labels.pod }}: possible goroutine leak ({{ $value }})'
+              description: 'Горутины выше 200 И в 3 раза выше своего уровня час назад. Типичная причина: незакрытое WebSocket-соединение в chat-service или горутина на каждый запрос без cancel.'
+
+          - alert: WaveMemoryHigh
+            expr: |
+              process_resident_memory_bytes
+                > 200 * 1024 * 1024
+            for: 10m
+            labels:
+              severity: warning
+              team: backend
+            annotations:
+              summary: '{{ $labels.pod }}: RSS {{ $value | humanize1024 }}'
+              description: 'Процесс держит более 200 MiB больше 10 минут. Если график после снятия нагрузки не идёт вниз — утечка, а не пик.'

@@ -1,0 +1,23 @@
+# values для чарта vm/victoria-metrics-alert (vmalert).
+#
+#   helm upgrade --install vmalert vm/victoria-metrics-alert \
+#     -n monitoring -f monitoring/values/vmalert.yaml
+#
+# server.configMap — имя существующего ConfigMap с ключом alert-rules.yaml
+# (см. monitoring/config/vmalert-rules.yaml). Чарт монтирует его в /config,
+# а vmalert читает /config/alert-rules.yaml.
+
+server:
+  datasource:
+    url: http://vm-single-victoria-metrics-single-server.monitoring:8428
+  remoteWrite:
+    url: http://vm-single-victoria-metrics-single-server.monitoring:8428
+  notifier:
+    url: http://alertmanager.monitoring.svc.cluster.local:9093
+  configMap: vmalert-rules
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 256Mi

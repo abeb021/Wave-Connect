@@ -1,0 +1,41 @@
+# values для чарта grafana-community/grafana.
+#   helm repo add grafana-community https://grafana-community.github.io/helm-charts
+#   helm upgrade --install grafana grafana-community/grafana -n monitoring -f monitoring/values/grafana.yaml
+
+adminUser: admin
+adminPassword: wave-admin
+
+# Анонимный доступ только на чтение: нужно для скриншотов/демонстрации без логина.
+grafana.ini:
+  auth.anonymous:
+    enabled: true
+    org_role: Viewer
+
+# Декларативный data source: VictoriaMetrics (Prometheus-совместимый API).
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: VictoriaMetrics
+        uid: vm
+        type: prometheus
+        access: proxy
+        url: http://vm-single-victoria-metrics-single-server.monitoring:8428
+        isDefault: true
+        jsonData:
+          timeInterval: 15s
+
+persistence:
+  enabled: true
+  size: 1Gi
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+service:
+  type: ClusterIP
+  port: 80

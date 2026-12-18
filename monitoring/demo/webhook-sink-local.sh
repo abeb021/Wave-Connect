@@ -7,7 +7,7 @@
 #
 # Alertmanager может стоять в кластере, а приёмник — на хосте. Тогда:
 #   kubectl -n monitoring port-forward svc/alertmanager 9093:9093 &
-#   ./slo/webhook-sink.sh &
+#   ./monitoring/demo/webhook-sink-local.sh &
 # и в alertmanager.yml url заменить на http://host.minikube.internal:9095/alerts
 #
 # Зависимости: только python3 (stdlib), ничего ставить не нужно.
