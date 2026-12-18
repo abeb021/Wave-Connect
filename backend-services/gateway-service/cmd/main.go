@@ -25,6 +25,7 @@ func main() {
 	flag.Parse()
 
 	metrics.InitBusinessMetrics()
+	metrics.InitBuildInfo(*sloService)
 
 	cfg := config.Load()
 
@@ -39,6 +40,11 @@ func main() {
 	mux := http.NewServeMux()
 
 	handlers.RegisterRoutes(mux, service)
+
+	// /health вне SLI: проверка живости не должна портить метрику доступности.
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("ok " + metrics.Version()))
+	})
 
 	handler := middleware.Chain(
 		middleware.CorsMiddleware,

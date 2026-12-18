@@ -36,6 +36,7 @@ func main() {
 	flag.Parse()
 
 	metrics.InitBusinessMetrics()
+	metrics.InitBuildInfo(*sloService)
 
 	//migrations
 	m, err := migrate.New("file://migrations", cfg.DatabaseURL())
@@ -95,7 +96,7 @@ func main() {
 	// /health обслуживается отдельно и вне SLI.
 	r := http.NewServeMux()
 	r.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("ok"))
+		w.Write([]byte("ok " + metrics.Version()))
 	})
 	r.Handle("/", middleware.Chain(
 		func(next http.Handler) http.Handler { return metrics.Track(*sloService, next) },

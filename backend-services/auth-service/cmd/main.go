@@ -37,6 +37,7 @@ func main() {
 	flag.Parse()
 
 	metrics.InitBusinessMetrics()
+	metrics.InitBuildInfo(*sloService)
 
 	//migrations
 	m, err := migrate.New("file://migrations", cfg.DatabaseURL())
@@ -83,7 +84,7 @@ func main() {
 	// портить метрику доступности бизнес-трафика.
 	r := http.NewServeMux()
 	r.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("ok"))
+		w.Write([]byte("ok " + metrics.Version()))
 	})
 	r.Handle("/", middleware.Chain(
 		func(next http.Handler) http.Handler { return metrics.Track(*sloService, next) },
